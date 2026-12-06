@@ -7,6 +7,7 @@ import 'package:hargeisa_app/lib/core/widgets/error_view.dart';
 import 'package:hargeisa_app/lib/core/widgets/loading_view.dart';
 import 'package:hargeisa_app/theme/app_colors.dart';
 
+import 'package:hargeisa_app/lib/core/localization/app_localization.dart';
 import 'package:hargeisa_app/patient/patient_screens.dart';
 
 import 'home_controller.dart';
@@ -329,16 +330,17 @@ class _HomePageState
     showDialog<void>(
       context: context,
       builder: (context) {
+        final l10n = context.l10n;
         return AlertDialog(
-          title: const Text(
-            'Emergency Services',
-            style: TextStyle(
+          title: Text(
+            l10n.t('emergency.title'),
+            style: const TextStyle(
               fontWeight:
                   FontWeight.w900,
             ),
           ),
-          content: const Text(
-            'For a real emergency, contact the hospital emergency service immediately.',
+          content: Text(
+            '${l10n.t('ambulance.callFirst')}\n$hospitalPhone',
           ),
           actions: [
             TextButton(
@@ -347,8 +349,25 @@ class _HomePageState
                   context,
                 );
               },
-              child: const Text(
-                'Close',
+              child: Text(
+                l10n.t('common.close'),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(
+                  context,
+                );
+                Navigator.of(this.context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AmbulanceRequestPage(
+                      apiClient: AppServices.apiClient,
+                    ),
+                  ),
+                );
+              },
+              child: Text(
+                l10n.t('ambulance.title'),
               ),
             ),
             ElevatedButton(
@@ -365,8 +384,8 @@ class _HomePageState
                     AppColors
                         .emergencyRed,
               ),
-              child: const Text(
-                'Call',
+              child: Text(
+                l10n.t('appointments.callHospital'),
               ),
             ),
           ],

@@ -396,5 +396,32 @@
     "selectTime": "Choose a time.",
     "codeRequired": "Type the code from reception.",
     "codeFormat": "The code has 8 letters and numbers, for example ABCD-2345."
+  },
+  "ambulance": {
+    "title": "Request an ambulance",
+    "callFirst": "Life in danger? Call the hospital now.",
+    "formTitle": "Ask for an ambulance",
+    "reason": "What happened?",
+    "reasonHint": "For example: chest pain, fall, labour pains",
+    "reasonRequired": "Write what happened.",
+    "pickup": "Where should the ambulance come?",
+    "pickupHint": "District, street, near which building",
+    "pickupRequired": "Write where the ambulance should come.",
+    "phone": "Phone number to call you (optional)",
+    "howUrgent": "How urgent is it?",
+    "emergency": "Emergency",
+    "urgent": "Urgent",
+    "routine": "Not urgent",
+    "notes": "Anything else the crew should know (optional)",
+    "send": "Send ambulance request",
+    "sent": "Request sent. The ambulance team will call you.",
+    "myRequests": "My ambulance requests",
+    "noRequests": "No ambulance requests yet.",
+    "waiting": "Waiting for the ambulance team",
+    "onTheWay": "Ambulance on the way",
+    "arrived": "Ambulance arrived",
+    "atHospital": "Arrived at the hospital",
+    "completed": "Finished",
+    "cancelled": "Cancelled"
   }
 }

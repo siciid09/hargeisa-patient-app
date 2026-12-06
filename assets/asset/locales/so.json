@@ -396,5 +396,32 @@
     "selectTime": "Dooro waqti.",
     "codeRequired": "Geli koodhka soo dhawaynta.",
     "codeFormat": "Koodhku wuxuu leeyahay 8 xaraf iyo lambar, tusaale ABCD-2345."
+  },
+  "ambulance": {
+    "title": "Codso gaadhi gurmad",
+    "callFirst": "Nolol halis ku jirtaa? Hadda wac isbitaalka.",
+    "formTitle": "Codso gaadhi gurmad",
+    "reason": "Maxaa dhacay?",
+    "reasonHint": "Tusaale: xanuun laabta ah, dhicid, foolato",
+    "reasonRequired": "Qor waxa dhacay.",
+    "pickup": "Halkee buu gaadhigu imanayaa?",
+    "pickupHint": "Degmada, waddada, dhismaha u dhow",
+    "pickupRequired": "Qor halka uu gaadhigu imanayo.",
+    "phone": "Lambarka lagugu soo wacayo (ikhtiyaari)",
+    "howUrgent": "Intee bay degdeg tahay?",
+    "emergency": "Gurmad degdeg ah",
+    "urgent": "Degdeg",
+    "routine": "Aan degdeg ahayn",
+    "notes": "Wax kale oo shaqaaluhu ogaadaan (ikhtiyaari)",
+    "send": "Dir codsiga gaadhiga gurmadka",
+    "sent": "Codsiga waa la diray. Kooxda gurmadku way ku soo wici doonaan.",
+    "myRequests": "Codsiyadayda gaadhiga gurmadka",
+    "noRequests": "Weli codsi gaadhi gurmad ma jiro.",
+    "waiting": "Waxaa la sugayaa kooxda gurmadka",
+    "onTheWay": "Gaadhigu waa soo socdaa",
+    "arrived": "Gaadhigu wuu yimid",
+    "atHospital": "Waxaa la gaadhay isbitaalka",
+    "completed": "Waa dhammaaday",
+    "cancelled": "Waa la joojiyay"
   }
 }
