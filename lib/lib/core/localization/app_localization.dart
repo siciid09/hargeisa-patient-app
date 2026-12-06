@@ -15,12 +15,14 @@ import 'localization_controller.dart';
 /// Supported:
 ///   en = English
 ///   so = Soomaali
-///   ar = العربية
 ///
 /// Translation files:
-///   assets/locales/en.json
-///   assets/locales/so.json
-///   assets/locales/ar.json
+///   assets/asset/locales/en.json
+///   assets/asset/locales/so.json
+///
+/// Owner decision 2026-12-05: Somali and English. A key missing in Somali
+/// falls back to English, so the app never shows a raw key such as
+/// auth.createAccount.
 ///
 /// Usage:
 ///   context.l10n.appName
@@ -44,7 +46,6 @@ class AppLocalization {
   static const List<String> supportedLanguageCodes = [
     'en',
     'so',
-    'ar',
   ];
 
   static const String defaultLanguageCode = 'en';
@@ -54,7 +55,7 @@ class AppLocalization {
   // ==========================================================
 
   static String assetPath(String languageCode) {
-    return 'asset/locales/$languageCode.json';
+    return 'assets/asset/locales/$languageCode.json';
   }
 
   // ==========================================================
@@ -67,24 +68,47 @@ class AppLocalization {
     final normalizedCode =
         normalizeLanguageCode(languageCode);
 
-    final jsonString = await rootBundle.loadString(
-      assetPath(normalizedCode),
+    final chosen = await _readFile(normalizedCode);
+    // English underneath: a key missing in the chosen language shows the
+    // English text, never the key itself.
+    final translations = normalizedCode == defaultLanguageCode
+        ? chosen
+        : mergeTranslations(await _readFile(defaultLanguageCode), chosen);
+
+    return AppLocalization(
+      languageCode: normalizedCode,
+      translations: translations,
     );
+  }
 
-    final decoded = jsonDecode(jsonString);
-
+  static Future<Map<String, dynamic>> _readFile(String code) async {
+    final decoded = jsonDecode(await rootBundle.loadString(assetPath(code)));
     if (decoded is! Map) {
       throw const FormatException(
         'Localization JSON root must be an object.',
       );
     }
+    return Map<String, dynamic>.from(decoded);
+  }
 
-    return AppLocalization(
-      languageCode: normalizedCode,
-      translations: Map<String, dynamic>.from(
-        decoded,
-      ),
-    );
+  /// Deep merge: values in [over] win; nested groups are merged key by key.
+  static Map<String, dynamic> mergeTranslations(
+    Map<String, dynamic> base,
+    Map<String, dynamic> over,
+  ) {
+    final result = Map<String, dynamic>.from(base);
+    over.forEach((key, value) {
+      final existing = result[key];
+      if (existing is Map && value is Map) {
+        result[key] = mergeTranslations(
+          Map<String, dynamic>.from(existing),
+          Map<String, dynamic>.from(value),
+        );
+      } else {
+        result[key] = value;
+      }
+    });
+    return result;
   }
 
   // ==========================================================
@@ -107,10 +131,6 @@ class AppLocalization {
       return 'so';
     }
 
-    if (normalized == 'ar' ||
-        normalized.startsWith('ar-')) {
-      return 'ar';
-    }
 
     return defaultLanguageCode;
   }

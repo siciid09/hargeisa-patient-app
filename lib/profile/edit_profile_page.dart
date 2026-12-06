@@ -154,7 +154,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             _dropdownField(
               label: 'Preferred language',
               value: preferredLanguage,
-              items: const ['en', 'so', 'ar'],
+              items: const ['en', 'so'],
               onChanged: (value) => setState(() => preferredLanguage = value),
             ),
             const SizedBox(height: 18),

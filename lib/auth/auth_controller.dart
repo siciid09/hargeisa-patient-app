@@ -31,6 +31,12 @@ class AuthController extends ChangeNotifier {
 
   String fullName = '';
 
+  /// The one-time code from hospital reception (needed to create an account).
+  String receptionCode = '';
+
+  /// Language for the new account ('en' or 'so').
+  String? languageCode;
+
   String phone = '';
 
   String email = '';
@@ -164,6 +170,35 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setReceptionCode(
+    String value,
+  ) {
+    receptionCode = value;
+    _clearMessages();
+
+    notifyListeners();
+  }
+
+  /// Spaces, dashes and small letters do not matter: 8 letters and numbers.
+  static String normalizeCode(String code) =>
+      code.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+
+  String? validateReceptionCode() {
+    if (!isSignUp) {
+      return null;
+    }
+
+    if (receptionCode.trim().isEmpty) {
+      return 'Type the code from reception.';
+    }
+
+    if (normalizeCode(receptionCode).length != 8) {
+      return 'The code has 8 letters and numbers, for example ABCD-2345.';
+    }
+
+    return null;
+  }
+
   String? validateFullName() {
     if (!isSignUp) {
       return null;
@@ -185,8 +220,9 @@ class AuthController extends ChangeNotifier {
       return null;
     }
 
+    // Optional: the hospital record already has the patient's details.
     if (phone.trim().isEmpty) {
-      return 'Phone number is required.';
+      return null;
     }
 
     final normalized =
@@ -249,12 +285,12 @@ class AuthController extends ChangeNotifier {
     _clearMessages();
 
     if (isSignUp) {
-      final nameError =
-          validateFullName();
+      final codeError =
+          validateReceptionCode();
 
-      if (nameError != null) {
+      if (codeError != null) {
         _errorMessage =
-            nameError;
+            codeError;
         notifyListeners();
         return false;
       }
@@ -372,8 +408,9 @@ class AuthController extends ChangeNotifier {
     try {
       final state =
           await authService.register(
-        fullName:
-            fullName.trim(),
+        receptionCode:
+            receptionCode.trim(),
+        locale: languageCode,
         phone:
             phone.trim(),
         email:
@@ -563,6 +600,7 @@ class AuthController extends ChangeNotifier {
 
   void resetForm() {
     fullName = '';
+    receptionCode = '';
     phone = '';
     email = '';
     password = '';

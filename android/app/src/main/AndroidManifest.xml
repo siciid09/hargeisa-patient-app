@@ -1,8 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The release app talks to the hospital system over the internet. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- https only. allowBackup off: the sign-in is kept in the phone's secure
+         storage and must not be copied to a cloud backup. -->
     <application
-        android:label="hargeisa_app"
+        android:label="Hargeisa Hospital"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="false"
+        android:allowBackup="false"
+        android:fullBackupContent="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

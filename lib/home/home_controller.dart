@@ -274,7 +274,7 @@ Future<void> _loadPatientHomeData() async {
   // ==========================================================
 
   void _loadUiDefaults() {
-    heroImage = 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1400&q=90';
+    heroImage = ''; // no outside photos: the hero shows the green background
     hospitalName = 'Hargeisa Group Hospital';
     tagline = 'Caring for a Healthier Somaliland';
     heroTitle = 'Quality Healthcare\nFor A Brighter\nTomorrow';

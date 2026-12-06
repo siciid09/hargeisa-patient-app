@@ -206,8 +206,7 @@ class _HealthPageState extends State<HealthPage> {
                 ),
                 child: ClipOval(
                   child: Image.network(
-                    'https://images.unsplash.com/photo-1531123897727-8f129e1688ce'
-                    '?auto=format&fit=crop&w=500&q=90',
+                    '',
                     fit: BoxFit.cover,
                     errorBuilder: (
                       context,

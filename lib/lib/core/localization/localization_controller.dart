@@ -231,11 +231,6 @@ class LocalizationController
         name: 'Somali',
         nativeName: 'Soomaali',
       ),
-      SupportedLanguage(
-        code: 'ar',
-        name: 'Arabic',
-        nativeName: 'العربية',
-      ),
     ];
   }
 }

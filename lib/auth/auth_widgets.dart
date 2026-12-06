@@ -329,12 +329,11 @@ class SignInForm
           CrossAxisAlignment.start,
       children: [
         AppTextField(
-          label:
-              '${l10n.email} / ${l10n.phoneNumber}',
+          label: l10n.email,
           hint: l10n.t(
-            'auth.emailOrPhoneHint',
+            'auth.emailHint',
             fallback:
-                'name@example.com or +252...',
+                'name@example.com',
           ),
           keyboardType:
               TextInputType.emailAddress,
@@ -427,28 +426,32 @@ class SignUpForm
     return Column(
       children: [
         AppTextField(
-          label: l10n.fullName,
-          hint: l10n.t(
-            'auth.fullNameHint',
-            fallback:
-                'Enter your full name',
-          ),
+          label: l10n.t('auth.receptionCode'),
+          hint: l10n.t('auth.receptionCodeHint'),
           keyboardType:
-              TextInputType.name,
+              TextInputType.visiblePassword,
           textInputAction:
               TextInputAction.next,
           prefix: const Icon(
-            Icons.person_outline_rounded,
+            Icons.verified_user_outlined,
             size: 20,
             color:
                 AppColors.textSecondary,
           ),
           onChanged:
-              controller.setFullName,
+              controller.setReceptionCode,
+        ),
+        const SizedBox(height: 6),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            '${l10n.t('auth.receptionCodeHelp')} ${l10n.t('auth.noCodeYet')}',
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+          ),
         ),
         const SizedBox(height: 12),
         AppTextField(
-          label: l10n.phoneNumber,
+          label: '${l10n.phoneNumber} (${l10n.t('common.optional')})',
           hint: l10n.t(
             'auth.phoneHint',
             fallback:

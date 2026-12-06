@@ -673,6 +673,7 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    _controller.languageCode = context.l10n.languageCode;
 if (!(_formKey.currentState?.validate() ?? false)) {
   return;
 }

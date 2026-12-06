@@ -275,8 +275,7 @@ class _HomePageState
           'We are always here when you need us.',
       phone: _controller.emergencyPhone ?? '',
       image:
-          'https://images.unsplash.com/photo-1587745416684-47953f16f02f'
-          '?auto=format&fit=crop&w=900&q=90',
+          '',
       onCall:
           _callEmergency,
       onDetails: () {

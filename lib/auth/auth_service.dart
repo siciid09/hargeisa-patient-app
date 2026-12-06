@@ -277,9 +277,15 @@ class AuthService {
   // REGISTER
   // ==========================================================
 
+  /// Owner decision 2026-12-06: a new account needs the one-time code from
+  /// reception ([receptionCode]); the server creates the login only with a
+  /// valid, unused code and links it to that hospital record in one step.
+  /// Public sign-up without a code is off on the server.
   Future<AuthState> register({
-    required String fullName,
-    required String phone,
+    String? receptionCode,
+    String? locale,
+    String fullName = '',
+    String phone = '',
     String? email,
     required String password,
     String? dateOfBirth,
@@ -354,8 +360,16 @@ class AuthService {
       final response =
           await apiClient.post<
               Map<String, dynamic>>(
-        '/auth/register',
-        body: body,
+        receptionCode != null ? '/auth/register-with-code' : '/auth/register',
+        body: receptionCode != null
+            ? <String, dynamic>{
+                'code': receptionCode.trim(),
+                if (email != null) 'email': email.trim(),
+                'password': password,
+                if (phone.trim().isNotEmpty) 'phone': phone.trim(),
+                if (locale != null) 'locale': locale,
+              }
+            : body,
         dataParser: (json) {
           if (json is Map) {
             return Map<String, dynamic>.from(
@@ -566,6 +580,15 @@ class AuthService {
       );
 
       return true;
+    } on ApiException catch (e) {
+      // The server no longer accepts this sign-in (expired or signed out
+      // elsewhere): remove it, so the patient signs in again. A network
+      // problem keeps the saved sign-in.
+      if (e.isUnauthorized || e.statusCode == 400 || e.statusCode == 403) {
+        await _clearStoredSession();
+        _setState(const AuthState.unauthenticated());
+      }
+      return false;
     } catch (_) {
       return false;
     }
