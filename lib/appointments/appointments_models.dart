@@ -188,6 +188,7 @@ class AppointmentDoctor {
           _string(json['department_id']) ??
           _string(department?['id']),
       departmentName:
+          _string(json['clinic']) ??
           _string(json['departmentName']) ??
           _string(json['department_name']) ??
           _string(department?['name']),
@@ -226,6 +227,14 @@ class Appointment {
 
   final String? notes;
 
+  /// From the patient endpoint: the reference shown to reception, whether
+  /// the patient may still cancel (until 2 hours before), and whether the
+  /// request still waits for reception.
+  final String? reference;
+  final bool canCancel;
+  final bool waitingForReception;
+  final String? cancellationReason;
+
   const Appointment({
     required this.id,
     this.doctor,
@@ -244,6 +253,10 @@ class Appointment {
     this.reason,
     this.doctorImage,
     this.notes,
+    this.reference,
+    this.canCancel = false,
+    this.waitingForReception = false,
+    this.cancellationReason,
   });
 
   factory Appointment.fromJson(
@@ -259,6 +272,7 @@ class Appointment {
           );
 
     final rawScheduled =
+        _string(json['start']) ??
         _string(json['scheduledAt']) ??
         _string(json['scheduled_at']) ??
         _string(json['appointmentDateTime']) ??
@@ -268,7 +282,7 @@ class Appointment {
 
     if (rawScheduled != null) {
       scheduledAt =
-          DateTime.tryParse(rawScheduled);
+          DateTime.tryParse(rawScheduled)?.toLocal();
     }
 
     final status =
@@ -287,6 +301,7 @@ class Appointment {
       doctorName:
           _string(json['doctorName']) ??
           _string(json['doctor_name']) ??
+          (json['doctor'] is String ? _string(json['doctor']) : null) ??
           _string(doctor?.name) ??
           'Doctor',
       specialty:
@@ -315,6 +330,7 @@ class Appointment {
           '',
       location:
           _string(json['location']) ??
+          _string(json['facility']) ??
           'Hargeisa Group Hospital',
       room:
           _string(json['room']) ??
@@ -334,6 +350,10 @@ class Appointment {
           _string(doctor?.imageUrl),
       notes:
           _string(json['notes']),
+      reference: _string(json['reference']),
+      canCancel: json['canCancel'] == true,
+      waitingForReception: json['waitingForReception'] == true,
+      cancellationReason: _string(json['cancellationReason']),
     );
   }
 
@@ -363,6 +383,10 @@ class Appointment {
       reason: reason,
       doctorImage: doctorImage,
       notes: notes,
+      reference: reference,
+      canCancel: canCancel,
+      waitingForReception: waitingForReception,
+      cancellationReason: cancellationReason,
     );
   }
 }
@@ -522,15 +546,17 @@ class AppointmentDoctorOption {
           'Doctor',
       specialty:
           _string(json['specialty']) ??
-          'Medical Care',
+          _string(json['title']) ??
+          'Doctor',
       imageUrl:
           _string(json['imageUrl']) ??
           _string(json['image_url']) ??
           _string(json['image']),
       available:
-          _bool(
-            json['available'],
-          ),
+          json['available'] == null ||
+              _bool(
+                json['available'],
+              ),
     );
   }
 }

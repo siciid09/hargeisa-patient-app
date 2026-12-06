@@ -1,15 +1,22 @@
-import 'dart:ui';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:hargeisa_app/auth/auth_service.dart';
 import 'package:hargeisa_app/auth/auth_state.dart';
 import 'package:hargeisa_app/lib/core/network/api_client.dart';
 import 'package:hargeisa_app/lib/core/network/api_exception.dart';
 import 'appointments_models.dart';
-/// ============================================================
-/// APPOINTMENTS CONTROLLER (NO FALLBACK DATA)
-/// ============================================================
 
+/// ============================================================
+/// APPOINTMENTS CONTROLLER
+/// ============================================================
+///
+/// Only the patient addresses (owner decisions 2026-12-05). The server finds
+/// the patient from the sign-in; the app never sends a patient ID.
+///   GET  /patients/me/appointments                   own appointments
+///   GET  /patients/me/booking-options                clinics and their doctors
+///   GET  /patients/me/free-slots?departmentId&from&days
+///   POST /patients/me/appointment-requests           ask; reception confirms
+///   POST /patients/me/appointments/{id}/cancel       until 2 hours before
+/// Changing a time = cancel, then ask for a new time (no direct reschedule).
 class AppointmentsController extends ChangeNotifier {
   final ApiClient apiClient;
   final AuthService? authService;
@@ -31,6 +38,12 @@ class AppointmentsController extends ChangeNotifier {
   List<AppointmentDoctorOption> doctors = [];
   List<String> availableTimes = [];
 
+  /// Doctors of each clinic, from booking-options.
+  final Map<String, List<AppointmentDoctorOption>> _doctorsByClinic = {};
+
+  /// Shown time (HH:mm) -> the slot's exact start from the server.
+  final Map<String, String> _slotStarts = {};
+
   AppointmentBookingData booking = AppointmentBookingData();
 
   // ==========================================================
@@ -42,15 +55,12 @@ class AppointmentsController extends ChangeNotifier {
   bool _isBooking = false;
   bool _isLoadingDoctors = false;
   bool _isLoadingTimes = false;
+  bool _notLinked = false;
 
   String? _errorMessage;
   String? _bookingError;
   String? _successMessage;
   AuthState? _authState;
-
-  // ==========================================================
-  // GETTERS
-  // ==========================================================
 
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;
@@ -60,6 +70,9 @@ class AppointmentsController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   String? get bookingError => _bookingError;
   String? get successMessage => _successMessage;
+
+  /// The app login is not linked to a hospital record yet.
+  bool get notLinked => _notLinked;
 
   AuthState? get authState => _authState ?? authService?.state;
 
@@ -99,12 +112,13 @@ class AppointmentsController extends ChangeNotifier {
       upcoming = [];
       past = [];
       cancelled = [];
+      _notLinked = false;
       notifyListeners();
     }
   }
 
   // ==========================================================
-  // LOAD EVERYTHING
+  // LOAD
   // ==========================================================
 
   Future<void> load() async {
@@ -115,22 +129,12 @@ class AppointmentsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await Future.wait([
-        _loadUpcoming(),
-        _loadPast(),
-        _loadCancelled(),
-      ]);
-    } catch (e) {
-      _errorMessage = 'Unable to load appointments.';
+      await _loadMine();
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
-
-  // ==========================================================
-  // REFRESH
-  // ==========================================================
 
   Future<void> refresh() async {
     if (_isRefreshing) return;
@@ -140,121 +144,85 @@ class AppointmentsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await Future.wait([
-        _loadUpcoming(),
-        _loadPast(),
-        _loadCancelled(),
-      ]);
-    } catch (_) {
-      _errorMessage = 'Unable to refresh appointments.';
+      await _loadMine();
     } finally {
       _isRefreshing = false;
       notifyListeners();
     }
   }
 
-  // ==========================================================
-  // UPCOMING
-  // ==========================================================
-
-  Future<void> _loadUpcoming() async {
-    if (!isAuthenticated || authState?.patientId == null) return;
-
+  Future<void> _loadMine() async {
+    if (!isAuthenticated) return;
     try {
       final response = await apiClient.get<List<Map<String, dynamic>>>(
-        '/appointments',
-        queryParameters: {
-          'patientId': authState!.patientId!,
-          'status': 'booked', // DB uses 'booked', not 'upcoming'
-        },
-        dataParser: (json) => _extractList(json),
+        '/patients/me/appointments',
+        dataParser: _extractList,
       );
-
-      final data = response.data ?? [];
-      if (data.isNotEmpty) {
-        upcoming = data.map(Appointment.fromJson).toList();
-      } else {
-        upcoming = [];
-      }
-    } on ApiException {
+      _notLinked = false;
+      final all = (response.data ?? []).map(Appointment.fromJson).toList();
+      final now = DateTime.now();
       upcoming = [];
-    }
-  }
-
-  // ==========================================================
-  // PAST
-  // ==========================================================
-
-  Future<void> _loadPast() async {
-    if (!isAuthenticated || authState?.patientId == null) return;
-
-    try {
-      final response = await apiClient.get<List<Map<String, dynamic>>>(
-        '/appointments',
-        queryParameters: {
-          'patientId': authState!.patientId!,
-          'status': 'completed', // DB uses 'completed', not 'past'
-        },
-        dataParser: (json) => _extractList(json),
-      );
-
-      final data = response.data ?? [];
-      if (data.isNotEmpty) {
-        past = data.map(Appointment.fromJson).toList();
-      } else {
-        past = [];
-      }
-    } on ApiException {
       past = [];
-    }
-  }
-
-  // ==========================================================
-  // CANCELLED
-  // ==========================================================
-
-  Future<void> _loadCancelled() async {
-    if (!isAuthenticated || authState?.patientId == null) return;
-
-    try {
-      final response = await apiClient.get<List<Map<String, dynamic>>>(
-        '/appointments',
-        queryParameters: {
-          'patientId': authState!.patientId!,
-          'status': 'cancelled',
-        },
-        dataParser: (json) => _extractList(json),
-      );
-
-      final data = response.data ?? [];
-      if (data.isNotEmpty) {
-        cancelled = data.map(Appointment.fromJson).toList();
-      } else {
-        cancelled = [];
-      }
-    } on ApiException {
       cancelled = [];
+      for (final a in all) {
+        if (a.status == AppointmentStatus.cancelled) {
+          cancelled.add(a);
+        } else if (a.status == AppointmentStatus.completed ||
+            a.status == AppointmentStatus.noShow ||
+            (a.scheduledAt != null && a.scheduledAt!.isBefore(now))) {
+          past.add(a);
+        } else {
+          upcoming.add(a);
+        }
+      }
+      // Soonest first for what is coming; newest first for the rest.
+      upcoming.sort((a, b) => (a.scheduledAt ?? now).compareTo(b.scheduledAt ?? now));
+    } on ApiException catch (e) {
+      upcoming = [];
+      past = [];
+      cancelled = [];
+      if (e.isNotFound) {
+        _notLinked = true;
+      } else {
+        _errorMessage = e.message;
+      }
+    } catch (_) {
+      _errorMessage = 'Unable to load appointments.';
     }
   }
 
   // ==========================================================
-  // BOOKING DATA
+  // BOOKING OPTIONS
   // ==========================================================
 
   Future<void> loadDepartments() async {
     try {
       final response = await apiClient.get<List<Map<String, dynamic>>>(
-        '/departments',
-        queryParameters: {'forAppointments': 'true'},
-        dataParser: (json) => _extractList(json),
+        '/patients/me/booking-options',
+        dataParser: _extractList,
       );
-
-      final data = response.data ?? [];
-      if (data.isNotEmpty) {
-        departments = data.map(AppointmentDepartmentOption.fromJson).toList();
-      } else {
-        departments = [];
-      }
+      final clinics = response.data ?? [];
+      _doctorsByClinic.clear();
+      departments = clinics.map((c) {
+        final id = '${c['id'] ?? ''}';
+        final list = c['doctors'];
+        _doctorsByClinic[id] = list is List
+            ? list
+                .whereType<Map>()
+                .map((d) => AppointmentDoctorOption.fromJson(Map<String, dynamic>.from(d)))
+                .toList()
+            : <AppointmentDoctorOption>[];
+        return AppointmentDepartmentOption.fromJson({
+          'id': id,
+          'name': c['name'],
+          'description': c['facility'],
+        });
+      }).where((d) => d.id.isNotEmpty).toList();
+      _bookingError = null;
+    } on ApiException catch (e) {
+      departments = [];
+      _bookingError = e.isNotFound ? null : e.message;
+      if (e.isNotFound) _notLinked = true;
     } catch (_) {
       departments = [];
     }
@@ -263,75 +231,78 @@ class AppointmentsController extends ChangeNotifier {
 
   Future<void> loadDoctors(String departmentId) async {
     _isLoadingDoctors = true;
-    doctors = [];
-    booking.doctorId = null;
-    booking.doctorName = null;
     notifyListeners();
-
-    try {
-      final response = await apiClient.get<List<Map<String, dynamic>>>(
-        '/staff',
-        queryParameters: {
-          'departmentId': departmentId,
-          'available': 'true',
-          'role': 'doctor',
-        },
-        dataParser: (json) => _extractList(json),
-      );
-
-      final data = response.data ?? [];
-      if (data.isNotEmpty) {
-        doctors = data.map(AppointmentDoctorOption.fromJson).toList();
-      }
-    } catch (_) {
-      doctors = [];
-    }
-
+    if (_doctorsByClinic.isEmpty) await loadDepartments();
+    doctors = List.of(_doctorsByClinic[departmentId] ?? const []);
     _isLoadingDoctors = false;
     notifyListeners();
   }
 
+  /// Free times of the chosen doctor on [date]: at least 2 hours from now.
   Future<void> loadAvailableTimes(String doctorId, DateTime date) async {
     _isLoadingTimes = true;
     availableTimes = [];
+    _slotStarts.clear();
     notifyListeners();
 
-    try {
-      final response = await apiClient.get<List<Map<String, dynamic>>>(
-        '/appointments/availability',
-        queryParameters: {
-          'doctorId': doctorId,
-          'date':
-              '${date.year.toString().padLeft(4, '0')}-'
-              '${date.month.toString().padLeft(2, '0')}-'
-              '${date.day.toString().padLeft(2, '0')}',
-        },
-        dataParser: (json) => _extractList(json),
-      );
+    final departmentId = booking.departmentId;
+    if (departmentId == null || departmentId.isEmpty) {
+      _isLoadingTimes = false;
+      notifyListeners();
+      return;
+    }
 
-      final data = response.data ?? [];
-      availableTimes = data
-          .map((item) => item['time']?.toString() ?? '')
-          .where((value) => value.isNotEmpty)
-          .toList();
+    try {
+      final response = await apiClient.get<Map<String, dynamic>>(
+        '/patients/me/free-slots',
+        queryParameters: {
+          'departmentId': departmentId,
+          'from': _day(date),
+          'days': '1',
+        },
+        dataParser: (json) => json is Map ? Map<String, dynamic>.from(json) : <String, dynamic>{},
+      );
+      final days = response.data?['days'];
+      if (days is List) {
+        for (final day in days.whereType<Map>()) {
+          final slots = day['slots'];
+          if (slots is! List) continue;
+          for (final slot in slots.whereType<Map>()) {
+            if ('${slot['providerStaffId']}' != doctorId) continue;
+            final start = DateTime.tryParse('${slot['start']}');
+            if (start == null) continue;
+            _slotStarts[_clock(start.toLocal())] = '${slot['start']}';
+          }
+        }
+      }
+      availableTimes = _slotStarts.keys.toList()..sort();
     } catch (_) {
       availableTimes = [];
     }
 
     _isLoadingTimes = false;
     notifyListeners();
-  }// ==========================================================
-  // BOOK APPOINTMENT
+  }
+
+  // ==========================================================
+  // ASK FOR AN APPOINTMENT
   // ==========================================================
 
   Future<Appointment?> bookAppointment() async {
     if (!isAuthenticated) {
-      _bookingError = 'Please sign in before booking an appointment.';
+      _bookingError = 'Please sign in before asking for an appointment.';
       notifyListeners();
       return null;
     }
 
     if (!_validateBooking()) {
+      notifyListeners();
+      return null;
+    }
+
+    final start = _slotStarts[booking.time];
+    if (start == null) {
+      _bookingError = 'This time is no longer free. Choose another time.';
       notifyListeners();
       return null;
     }
@@ -342,61 +313,30 @@ class AppointmentsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final payload = booking.toJson();
-      
-      // Ensure the patient ID actually exists in the auth state before sending
-      if (authState?.patientId == null || authState!.patientId!.isEmpty) {
-        _bookingError = 'Patient record is not linked. Please sign out and sign back in.';
-        _isBooking = false;
-        notifyListeners();
-        return null;
-      }
-
-      // Use the exact logged-in patient's ID dynamically
-      payload['patientId'] = authState!.patientId;
-      
-      // Never replace the selected department/provider or the account's
-      // facility with unrelated IDs. The backend validates all three against
-      // the authenticated organization and the provider's available schedule.
-      final facilityId = authState?.facilityId;
-      if (facilityId == null || facilityId.isEmpty) {
-        _bookingError =
-            'A facility must be assigned to your account before booking.';
-        notifyListeners();
-        return null;
-      }
-      payload['facilityId'] = facilityId;
-
       final response = await apiClient.post<Map<String, dynamic>>(
-        '/appointments',
-        body: payload,
-        dataParser: (json) {
-          if (json is Map) return Map<String, dynamic>.from(json);
-          return <String, dynamic>{};
+        '/patients/me/appointment-requests',
+        body: {
+          'departmentId': booking.departmentId,
+          'providerStaffId': booking.doctorId,
+          'start': start,
+          if (booking.reason.trim().isNotEmpty) 'reason': booking.reason.trim(),
         },
+        dataParser: (json) => json is Map ? Map<String, dynamic>.from(json) : <String, dynamic>{},
       );
 
       final data = response.data ?? {};
-      final appointment = _extractAppointment(data);
-
-      if (appointment != null) {
-        upcoming.insert(0, appointment);
-        _successMessage = 'Appointment booked successfully.';
-        resetBooking();
-        notifyListeners();
-        return appointment;
-      }
-
-      _successMessage = 'Appointment requested successfully.';
+      _successMessage = '${data['message'] ?? 'Your request was sent. Reception will confirm it.'}';
+      resetBooking();
+      await _loadMine();
       notifyListeners();
-      await refresh();
-      return null;
+      final id = '${data['id'] ?? ''}';
+      return upcoming.where((a) => a.id == id).firstOrNull;
     } on ApiException catch (e) {
       _bookingError = e.message;
       notifyListeners();
       return null;
     } catch (_) {
-      _bookingError = 'Unable to book the appointment.';
+      _bookingError = 'Unable to send the request.';
       notifyListeners();
       return null;
     } finally {
@@ -413,67 +353,31 @@ class AppointmentsController extends ChangeNotifier {
     if (!isAuthenticated) return false;
 
     try {
-      await apiClient.patch<dynamic>(
-        '/appointments/${appointment.id}',
-        body: {'status': 'cancelled'},
+      await apiClient.post<dynamic>(
+        '/patients/me/appointments/${appointment.id}/cancel',
+        body: const <String, dynamic>{},
       );
-
-      final index = upcoming.indexWhere((item) => item.id == appointment.id);
-
-      if (index >= 0) {
-        final cancelledAppointment = upcoming.removeAt(index).copyWith(
-          status: AppointmentStatus.cancelled,
-        );
-        cancelled.insert(0, cancelledAppointment);
-      }
-
+      await _loadMine();
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      notifyListeners();
+      return false;
     } catch (_) {
       return false;
     }
   }
 
-  // ==========================================================
-  // RESCHEDULE
-  // ==========================================================
-
+  /// Not offered to patients: cancel, then ask for a new time.
   Future<bool> rescheduleAppointment({
     required Appointment appointment,
     required DateTime date,
     required String time,
   }) async {
-    if (!isAuthenticated) return false;
-
-    try {
-      await apiClient.patch<dynamic>(
-        '/appointments/${appointment.id}',
-        body: {
-          'date':
-              '${date.year.toString().padLeft(4, '0')}-'
-              '${date.month.toString().padLeft(2, '0')}-'
-              '${date.day.toString().padLeft(2, '0')}',
-          'time': time,
-          'status': 'rescheduled',
-        },
-      );
-
-      final index = upcoming.indexWhere((item) => item.id == appointment.id);
-
-      if (index >= 0) {
-        upcoming[index] = appointment.copyWith(
-          status: AppointmentStatus.rescheduled,
-          date: '${_weekday(date)}, ${date.day} ${_month(date)} ${date.year}',
-          time: time,
-          scheduledAt: date,
-        );
-      }
-
-      notifyListeners();
-      return true;
-    } catch (_) {
-      return false;
-    }
+    _errorMessage = 'To change the time, cancel this appointment and ask for a new time.';
+    notifyListeners();
+    return false;
   }
 
   // ==========================================================
@@ -482,19 +386,19 @@ class AppointmentsController extends ChangeNotifier {
 
   bool _validateBooking() {
     if (booking.departmentId == null || booking.departmentId!.isEmpty) {
-      _bookingError = 'Please select a department.';
+      _bookingError = 'Please choose a clinic.';
       return false;
     }
     if (booking.doctorId == null || booking.doctorId!.isEmpty) {
-      _bookingError = 'Please select a doctor.';
+      _bookingError = 'Please choose a doctor.';
       return false;
     }
     if (booking.date == null) {
-      _bookingError = 'Please select a date.';
+      _bookingError = 'Please choose a day.';
       return false;
     }
     if (booking.time == null || booking.time!.isEmpty) {
-      _bookingError = 'Please select a time.';
+      _bookingError = 'Please choose a time.';
       return false;
     }
     return true;
@@ -508,6 +412,7 @@ class AppointmentsController extends ChangeNotifier {
     booking = AppointmentBookingData();
     doctors = [];
     availableTimes = [];
+    _slotStarts.clear();
     _bookingError = null;
   }
 
@@ -519,7 +424,7 @@ class AppointmentsController extends ChangeNotifier {
   }
 
   // ==========================================================
-  // RESPONSE HELPERS
+  // HELPERS
   // ==========================================================
 
   List<Map<String, dynamic>> _extractList(dynamic json) {
@@ -527,12 +432,7 @@ class AppointmentsController extends ChangeNotifier {
       return json.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
     }
     if (json is Map) {
-      final items = json['items'] ??
-          json['data'] ??
-          json['appointments'] ??
-          json['doctors'] ??
-          json['departments'];
-
+      final items = json['items'] ?? json['data'];
       if (items is List) {
         return items.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
       }
@@ -540,25 +440,9 @@ class AppointmentsController extends ChangeNotifier {
     return [];
   }
 
-  Appointment? _extractAppointment(Map<String, dynamic> data) {
-    if (data['appointment'] is Map) {
-      return Appointment.fromJson(Map<String, dynamic>.from(data['appointment'] as Map));
-    }
-    if (data['data'] is Map) {
-      return Appointment.fromJson(Map<String, dynamic>.from(data['data'] as Map));
-    }
-    return null;
-  }
-
-  String _weekday(DateTime date) {
-    const values = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return values[date.weekday - 1];
-  }
-
-  String _month(DateTime date) {
-    const values = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return values[date.month - 1];
-  }
+  static String _two(int v) => v.toString().padLeft(2, '0');
+  static String _day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${_two(d.month)}-${_two(d.day)}';
+  static String _clock(DateTime d) => '${_two(d.hour)}:${_two(d.minute)}';
 
   @override
   void dispose() {

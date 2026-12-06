@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "name": "Isbitaalka Guud ee Hargeysa",
     "hospital": "Isbitaalka Guud ee Hargeysa",
@@ -178,9 +178,26 @@
     "viewDetails": "Eeg faahfaahinta",
     "yes": "Haa",
     "yesterday": "Shalay",
-    "jan": "Jan", "feb": "Feb", "mar": "Mar", "apr": "Abr", "may": "May", "jun": "Jun",
-    "jul": "Lul", "aug": "Ogo", "sep": "Seb", "oct": "Okt", "nov": "Nof", "dec": "Dis",
-    "mon": "Isn", "tue": "Tal", "wed": "Arb", "thu": "Kha", "fri": "Jim", "sat": "Sab", "sun": "Axa"
+    "jan": "Jan",
+    "feb": "Feb",
+    "mar": "Mar",
+    "apr": "Abr",
+    "may": "May",
+    "jun": "Jun",
+    "jul": "Lul",
+    "aug": "Ogo",
+    "sep": "Seb",
+    "oct": "Okt",
+    "nov": "Nof",
+    "dec": "Dis",
+    "mon": "Isn",
+    "tue": "Tal",
+    "wed": "Arb",
+    "thu": "Kha",
+    "fri": "Jim",
+    "sat": "Sab",
+    "sun": "Axa",
+    "more": "Wax kale"
   },
   "departments": {
     "title": "Qaybaha",

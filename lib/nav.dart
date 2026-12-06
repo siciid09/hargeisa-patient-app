@@ -11,6 +11,7 @@ import 'package:hargeisa_app/not.dart';
 import 'package:hargeisa_app/profile/app_services.dart';
 import 'package:hargeisa_app/profile/profile_page.dart';
 import 'package:hargeisa_app/lab/laboratory_page.dart';
+import 'package:hargeisa_app/patient/patient_screens.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({
@@ -70,7 +71,11 @@ class _MainNavigationState extends State<MainNavigation> {
         onOpenMedications: () {
           _openMedications();
         },
-        onOpenBilling: () {},
+        onOpenBilling: () {
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => ReceiptsPage(apiClient: AppServices.apiClient),
+          ));
+        },
         onOpenNotifications: () {
           _onTabSelected(notificationsIndex);
         },

@@ -207,6 +207,7 @@ class HealthController extends ChangeNotifier {
         return;
       }
 
+      notLinked = false;
       _data = HealthOverview.fromJson(payload);
       _hasLoaded = true;
       _errorMessage = null;
@@ -216,6 +217,7 @@ class HealthController extends ChangeNotifier {
       }
 
       _hasLoaded = true;
+      notLinked = e.isNotFound;
       _errorMessage = e.message.trim().isNotEmpty
           ? e.message.trim()
           : 'Unable to load your health information.';
@@ -235,6 +237,9 @@ class HealthController extends ChangeNotifier {
       }
     }
   }
+
+  /// The app login is not linked to a hospital record yet (server 404).
+  bool notLinked = false;
 
   /// Useful after returning from the authentication route.
   /// Normally the auth listener handles this automatically.

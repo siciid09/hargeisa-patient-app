@@ -272,28 +272,44 @@ class DoctorsDepartmentsController extends ChangeNotifier {
     }
   }
 
+  /// Clinics and their doctors from the patient address. The staff list
+  /// (/staff, /departments) is for hospital staff and refuses patients.
+  Future<List<Map<String, dynamic>>>? _clinics;
+
+  Future<List<Map<String, dynamic>>> _bookingOptions() {
+    return _clinics ??= apiClient
+        .get<List<dynamic>>(
+          '/patients/me/booking-options',
+          dataParser: (json) => _asDynamicList(json),
+        )
+        .then((response) => (response.data ?? const <dynamic>[])
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList())
+        .whenComplete(() => Future<void>.delayed(const Duration(seconds: 1), () => _clinics = null));
+  }
+
   Future<_EndpointResult> _loadDoctors() async {
     try {
-      final response = await apiClient.get<List<dynamic>>(
-        '/staff',
-        queryParameters: const {
-          'page': '1',
-          'limit': '100',
-          'employmentStatus': 'active',
-        },
-        dataParser: (json) => _asDynamicList(json),
-      );
-
-      final raw = response.data ?? const <dynamic>[];
-      final doctors = <HospitalDoctor>[];
-
-      for (final item in raw) {
-        if (item is Map) {
-          final map = Map<String, dynamic>.from(item);
-          final staff = HospitalDoctor.fromJson(map);
-          if (staff.isDoctor) doctors.add(staff);
+      final clinics = await _bookingOptions();
+      final byId = <String, Map<String, dynamic>>{};
+      for (final clinic in clinics) {
+        final list = clinic['doctors'];
+        if (list is! List) continue;
+        for (final d in list.whereType<Map>()) {
+          final id = '${d['id'] ?? ''}';
+          if (id.isEmpty) continue;
+          final entry = byId.putIfAbsent(id, () => {
+                'id': id,
+                'displayName': d['name'],
+                'professionalTitle': d['title'] ?? 'Doctor',
+                'employmentStatus': 'active',
+                'departmentIds': <String>[],
+              });
+          (entry['departmentIds'] as List<String>).add('${clinic['id']}');
         }
       }
+      final doctors = byId.values.map(HospitalDoctor.fromJson).toList();
 
       doctors.sort(_doctorComparator);
 
@@ -313,35 +329,16 @@ class DoctorsDepartmentsController extends ChangeNotifier {
 
   Future<_EndpointResult> _loadDepartments() async {
     try {
-      final query = <String, String>{
-        'page': '1',
-        'limit': '100',
-        'active': 'true',
-      };
-
-      final facilityId = authState.facilityId?.trim();
-      if (facilityId != null && facilityId.isNotEmpty) {
-        query['facilityId'] = facilityId;
-      }
-
-      final response = await apiClient.get<List<dynamic>>(
-        '/departments',
-        queryParameters: query,
-        dataParser: (json) => _asDynamicList(json),
-      );
-
-      final raw = response.data ?? const <dynamic>[];
-      final departments = <HospitalDepartment>[];
-
-      for (final item in raw) {
-        if (item is Map) {
-          departments.add(
-            HospitalDepartment.fromJson(
-              Map<String, dynamic>.from(item),
-            ),
-          );
-        }
-      }
+      final clinics = await _bookingOptions();
+      final departments = <HospitalDepartment>[
+        for (final c in clinics)
+          HospitalDepartment.fromJson({
+            'id': c['id'],
+            'name': c['name'],
+            'description': c['facility'],
+            'active': true,
+          }),
+      ];
 
       departments.sort(_departmentComparator);
 

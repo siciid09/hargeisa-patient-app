@@ -7,6 +7,8 @@ import 'package:hargeisa_app/lib/core/widgets/error_view.dart';
 import 'package:hargeisa_app/lib/core/widgets/loading_view.dart';
 import 'package:hargeisa_app/theme/app_colors.dart';
 
+import 'package:hargeisa_app/patient/patient_screens.dart';
+
 import 'home_controller.dart';
 import 'home_widgets.dart';
 
@@ -355,9 +357,7 @@ class _HomePageState
                   context,
                 );
 
-                _showComingSoon(
-                  'Emergency call is not connected yet.',
-                );
+                callHospital(this.context);
               },
               style:
                   ElevatedButton.styleFrom(

@@ -8,6 +8,8 @@ import 'package:hargeisa_app/profile/app_services.dart';
 import 'package:hargeisa_app/theme/app_colors.dart';
 import 'package:hargeisa_app/theme/app_text_styles.dart';
 
+import 'package:hargeisa_app/patient/patient_screens.dart';
+
 import 'appointments_controller.dart';
 import 'appointments_models.dart';
 import 'appointments_widgets.dart';
@@ -204,6 +206,21 @@ class AppointmentsPageState extends State<AppointmentsPage>
     List<Appointment> appointments, {
     required bool upcoming,
   }) {
+    if (_controller.notLinked) {
+      return ListView(
+        children: [
+          NotLinkedCard(
+            onLink: () async {
+              final linked = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(builder: (_) => LinkRecordPage(apiClient: AppServices.apiClient)),
+              );
+              if (linked == true) await _controller.load();
+            },
+          ),
+        ],
+      );
+    }
+
     if (appointments.isEmpty) {
       return AppointmentEmptyView(
         title: upcoming
@@ -347,23 +364,30 @@ class AppointmentsPageState extends State<AppointmentsPage>
                   _detailItem(
                     Icons.verified_rounded,
                     context.l10n.status,
-                    appointment.status.displayValue,
+                    appointment.waitingForReception
+                        ? context.l10n.t('appointments.waitingForReception')
+                        : context.l10n.t('appointments.${_statusKey(appointment.status)}'),
                   ),
-                  if (appointment.status == AppointmentStatus.confirmed) ...[
+                  if (appointment.reference != null)
+                    _detailItem(
+                      Icons.confirmation_number_outlined,
+                      context.l10n.t('appointments.reference'),
+                      appointment.reference!,
+                    ),
+                  if (appointment.status != AppointmentStatus.cancelled &&
+                      appointment.status != AppointmentStatus.completed) ...[
+                    const SizedBox(height: 9),
+                    Text(
+                      appointment.canCancel
+                          ? '${context.l10n.t('appointments.cancelUntil')} ${context.l10n.t('appointments.rescheduleHowTo')}'
+                          : context.l10n.t('appointments.cannotCancelNow'),
+                      style: const TextStyle(color: Color(0xFF687780)),
+                    ),
+                  ],
+                  if (appointment.canCancel) ...[
                     const SizedBox(height: 13),
                     Row(
                       children: [
-                        Expanded(
-                          child: _sheetButton(
-                            label: context.l10n.reschedule,
-                            danger: false,
-                            onTap: () {
-                              Navigator.pop(sheetContext);
-                              _openReschedule(appointment);
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 9),
                         Expanded(
                           child: _sheetButton(
                             label: context.l10n.cancel,
@@ -384,6 +408,25 @@ class AppointmentsPageState extends State<AppointmentsPage>
         );
       },
     );
+  }
+
+  static String _statusKey(AppointmentStatus status) {
+    switch (status) {
+      case AppointmentStatus.confirmed:
+        return 'confirmed';
+      case AppointmentStatus.pending:
+        return 'pending';
+      case AppointmentStatus.completed:
+        return 'completed';
+      case AppointmentStatus.cancelled:
+        return 'cancelled';
+      case AppointmentStatus.rescheduled:
+        return 'rescheduled';
+      case AppointmentStatus.noShow:
+        return 'noShow';
+      case AppointmentStatus.unknown:
+        return 'unknown';
+    }
   }
 
   Future<void> _openReschedule(Appointment appointment) async {

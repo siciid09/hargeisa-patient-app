@@ -422,12 +422,14 @@ class AppointmentCard extends StatelessWidget {
                     if (upcomingTab &&
                         appointment.status !=
                             AppointmentStatus.cancelled) ...[
-                      _smallButton(
-                        label: l10n.reschedule,
-                        onTap: onReschedule,
-                        filled: false,
-                      ),
-                      const SizedBox(width: 7),
+                      if (appointment.canCancel) ...[
+                        _smallButton(
+                          label: l10n.cancel,
+                          onTap: onCancel,
+                          filled: false,
+                        ),
+                        const SizedBox(width: 7),
+                      ],
                       _smallButton(
                         label: l10n.details,
                         onTap: onDetails,

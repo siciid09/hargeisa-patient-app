@@ -82,7 +82,9 @@ class AppLocalization {
   }
 
   static Future<Map<String, dynamic>> _readFile(String code) async {
-    final decoded = jsonDecode(await rootBundle.loadString(assetPath(code)));
+    final text = await rootBundle.loadString(assetPath(code));
+    // A byte-order mark at the start would make jsonDecode fail.
+    final decoded = jsonDecode(text.startsWith('\uFEFF') ? text.substring(1) : text);
     if (decoded is! Map) {
       throw const FormatException(
         'Localization JSON root must be an object.',

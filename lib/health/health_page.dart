@@ -3,6 +3,7 @@ import 'package:hargeisa_app/auth/auth_service.dart';
 import 'package:hargeisa_app/lib/core/network/api_client.dart';
 import 'package:hargeisa_app/profile/app_services.dart';
 
+import 'package:hargeisa_app/patient/patient_screens.dart';
 import 'health_controller.dart';
 import 'health_widgets.dart';
 
@@ -124,6 +125,21 @@ class _HealthPageState extends State<HealthPage> {
     if (_controller.isLoading &&
         _controller.data == null) {
       return const HealthLoading();
+    }
+
+    if (_controller.notLinked && _controller.data == null) {
+      return ListView(
+        children: [
+          NotLinkedCard(
+            onLink: () async {
+              final linked = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(builder: (_) => LinkRecordPage(apiClient: AppServices.apiClient)),
+              );
+              if (linked == true) await _controller.load();
+            },
+          ),
+        ],
+      );
     }
 
     if (_controller.hasError &&

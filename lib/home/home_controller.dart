@@ -173,20 +173,28 @@ class HomeController extends ChangeNotifier {
   // PUBLIC DATA
   // ==========================================================
 
+  /// Clinics that take appointment requests. Only the patient address is
+  /// used (staff addresses refuse patients), so the list needs a sign-in.
   Future<void> _loadPublicHomeData() async {
+    if (!isAuthenticated) {
+      departments = [];
+      notifyListeners();
+      return;
+    }
     try {
       final response = await apiClient.get<List<Map<String, dynamic>>>(
-        '/departments',
-        queryParameters: {
-          'forAppointments': 'true',
-          'limit': '8',
-        },
+        '/patients/me/booking-options',
         dataParser: (json) => _extractList(json),
       );
 
       final data = response.data ?? [];
       departments = data
-          .map(HomeDepartment.fromJson)
+          .take(8)
+          .map((c) => HomeDepartment.fromJson({
+                'id': c['id'],
+                'name': c['name'],
+                'description': c['facility'],
+              }))
           .where((department) => department.id.isNotEmpty && department.title.isNotEmpty)
           .toList();
     } catch (_) {
@@ -202,8 +210,10 @@ class HomeController extends ChangeNotifier {
   // PATIENT DATA (UPCOMING APPOINTMENT)
   // ==========================================================
 
-Future<void> _loadPatientHomeData() async {
-    if (!isAuthenticated || authState?.patientId == null) {
+  /// The next appointment, from the patient's own list (the server finds the
+  /// patient from the sign-in; no patient ID is sent).
+  Future<void> _loadPatientHomeData() async {
+    if (!isAuthenticated) {
       upcomingAppointment = null;
       notifyListeners();
       return;
@@ -211,30 +221,34 @@ Future<void> _loadPatientHomeData() async {
 
     try {
       final response = await apiClient.get<List<Map<String, dynamic>>>(
-        '/appointments',
-        queryParameters: {
-          'patientId': authState!.patientId!, // Real Patient ID
-          'status': 'booked',                 // Correct DB Status
-        },
+        '/patients/me/appointments',
         dataParser: (json) {
           return _extractList(json);
         },
       );
 
-      final data = response.data ?? [];
+      final now = DateTime.now();
+      final next = (response.data ?? [])
+          .where((a) => a['status'] != 'cancelled' && a['status'] != 'completed')
+          .where((a) => (DateTime.tryParse('${a['start']}') ?? now).isAfter(now))
+          .toList()
+        ..sort((a, b) => '${a['start']}'.compareTo('${b['start']}'));
 
-      if (data.isNotEmpty) {
-        final firstAppointment = data.first;
-        // Map database 'booked' to 'Confirmed' so the UI displays properly
-        if (firstAppointment['status'] == 'booked') {
-            firstAppointment['status'] = 'Confirmed';
-        }
-        upcomingAppointment = HomeAppointment.fromJson(firstAppointment);
+      if (next.isNotEmpty) {
+        final a = next.first;
+        upcomingAppointment = HomeAppointment.fromJson({
+          'id': a['id'],
+          'doctorName': a['doctor'],
+          'specialty': a['clinic'],
+          'scheduledAt': DateTime.tryParse('${a['start']}')?.toLocal().toIso8601String(),
+          'location': a['facility'],
+          'status': a['waitingForReception'] == true ? 'Waiting for reception' : 'Confirmed',
+        });
       } else {
         upcomingAppointment = null;
       }
     } catch (e) {
-      debugPrint('Home Appointment Fetch Error: $e');
+      debugPrint('Home appointment: $e');
       upcomingAppointment = null;
     }
 
