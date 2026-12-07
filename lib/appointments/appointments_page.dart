@@ -368,6 +368,13 @@ class AppointmentsPageState extends State<AppointmentsPage>
                         ? context.l10n.t('appointments.waitingForReception')
                         : context.l10n.t('appointments.${_statusKey(appointment.status)}'),
                   ),
+                  // The hospital's note when it cancelled (for example: not confirmed in time, choose another time).
+                  if (appointment.status == AppointmentStatus.cancelled && appointment.cancellationReason != null)
+                    _detailItem(
+                      Icons.info_outline_rounded,
+                      context.l10n.t('appointments.cancellationNote'),
+                      appointment.cancellationReason!,
+                    ),
                   if (appointment.reference != null)
                     _detailItem(
                       Icons.confirmation_number_outlined,

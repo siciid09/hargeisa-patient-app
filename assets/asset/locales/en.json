@@ -64,7 +64,8 @@
     "rescheduleHowTo": "To change the time, cancel this appointment and ask for a new time.",
     "cannotCancelNow": "It is less than 2 hours before the appointment. Please call the hospital to cancel.",
     "reference": "Reference",
-    "callHospital": "Call the hospital"
+    "callHospital": "Call the hospital",
+    "cancellationNote": "Note from the hospital"
   },
   "auth": {
     "alreadyHaveAccount": "Already have an account?",

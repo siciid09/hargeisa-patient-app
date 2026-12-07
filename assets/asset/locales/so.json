@@ -64,7 +64,8 @@
     "rescheduleHowTo": "Si aad waqtiga u beddesho, jooji ballantan oo codso waqti cusub.",
     "cannotCancelNow": "Ballanta waxaa ka hadhay wax ka yar 2 saacadood. Fadlan wac isbitaalka si aad u joojiso.",
     "reference": "Lambarka tixraaca",
-    "callHospital": "Wac isbitaalka"
+    "callHospital": "Wac isbitaalka",
+    "cancellationNote": "Qoraal ka yimid isbitaalka"
   },
   "auth": {
     "alreadyHaveAccount": "Akoon ma leedahay hore?",
